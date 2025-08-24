@@ -9,6 +9,7 @@ const App = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [totalAmount, setTotalAmount] = useState(0); // Общая сумма чаевых
+  const [averagePerDay, setAveragePerDay] = useState(0); // Средняя сумма чаевых в день
 
   // Функция для загрузки всех записей из базы данных
   const loadTips = async (start = '', end = '') => {
@@ -27,7 +28,36 @@ const App = () => {
       // Подсчитываем общую сумму
       const total = data.reduce((sum, tip) => sum + tip.amount, 0);
       setTotalAmount(total);
+      
+      // Подсчитываем среднюю сумму в день
+      calculateAveragePerDay(data);
     }
+  };
+
+  // Функция для расчета средней суммы чаевых в день
+  const calculateAveragePerDay = (tipsData) => {
+    if (tipsData.length === 0) {
+      setAveragePerDay(0);
+      return;
+    }
+
+    // Группируем чаевые по дням
+    const tipsByDay = {};
+    tipsData.forEach(tip => {
+      const day = tip.date;
+      if (!tipsByDay[day]) {
+        tipsByDay[day] = 0;
+      }
+      tipsByDay[day] += tip.amount;
+    });
+
+    // Считаем общую сумму и количество дней
+    const totalSum = Object.values(tipsByDay).reduce((sum, amount) => sum + amount, 0);
+    const numberOfDays = Object.keys(tipsByDay).length;
+
+    // Вычисляем среднюю сумму в день
+    const average = numberOfDays > 0 ? totalSum / numberOfDays : 0;
+    setAveragePerDay(average);
   };
 
   useEffect(() => {
@@ -185,6 +215,8 @@ const App = () => {
       </div>
 
       <h2>Общая сумма чаевых: {totalAmount} €</h2> {/* Отображаем общую сумму */}
+
+      <h2>Средняя сумма в день: {averagePerDay.toFixed(2)} €</h2> {/* Отображаем среднюю сумму в день */}
 
       {/* Добавляем дату первой и последней записи */}
       <div className="date-range">
