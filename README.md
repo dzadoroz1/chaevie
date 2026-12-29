@@ -2,6 +2,15 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Supabase configuration
+
+Copy `.env.example` to `.env.local` and set `REACT_APP_SUPABASE_URL` and
+`REACT_APP_SUPABASE_PUBLISHABLE_KEY` to your Supabase project URL and publishable
+key. Restart the development server after changing them. Set the same variables
+for each applicable Vercel environment before deploying. Create React App embeds
+these values in the browser bundle, so never use a Supabase secret or service role
+key here.
+
 ## Available Scripts
 
 In the project directory, you can run:
