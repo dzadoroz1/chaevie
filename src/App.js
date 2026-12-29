@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import supabase from './supabase'; // импортируем Supabase
 import './App.css'; // Подключаем CSS
 
@@ -11,31 +11,8 @@ const App = () => {
   const [totalAmount, setTotalAmount] = useState(0); // Общая сумма чаевых
   const [averagePerDay, setAveragePerDay] = useState(0); // Средняя сумма чаевых в день
 
-  // Функция для загрузки всех записей из базы данных
-  const loadTips = async (start = '', end = '') => {
-    let query = supabase.from('chaevie_data').select('*').order('date', { ascending: false });
-
-    if (start && end) {
-      query = query.gte('date', start).lte('date', end);
-    }
-
-    const { data, error } = await query;
-
-    if (error) {
-      console.error('Ошибка загрузки данных:', error);
-    } else {
-      setTips(data);
-      // Подсчитываем общую сумму
-      const total = data.reduce((sum, tip) => sum + tip.amount, 0);
-      setTotalAmount(total);
-      
-      // Подсчитываем среднюю сумму в день
-      calculateAveragePerDay(data);
-    }
-  };
-
   // Функция для расчета средней суммы чаевых в день
-  const calculateAveragePerDay = (tipsData) => {
+  const calculateAveragePerDay = useCallback((tipsData) => {
     if (tipsData.length === 0) {
       setAveragePerDay(0);
       return;
@@ -58,11 +35,34 @@ const App = () => {
     // Вычисляем среднюю сумму в день
     const average = numberOfDays > 0 ? totalSum / numberOfDays : 0;
     setAveragePerDay(average);
-  };
+  }, []);
+
+  // Функция для загрузки всех записей из базы данных
+  const loadTips = useCallback(async (start = '', end = '') => {
+    let query = supabase.from('chaevie_data').select('*').order('date', { ascending: false });
+
+    if (start && end) {
+      query = query.gte('date', start).lte('date', end);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error('Ошибка загрузки данных:', error);
+    } else {
+      setTips(data);
+      // Подсчитываем общую сумму
+      const total = data.reduce((sum, tip) => sum + tip.amount, 0);
+      setTotalAmount(total);
+
+      // Подсчитываем среднюю сумму в день
+      calculateAveragePerDay(data);
+    }
+  }, [calculateAveragePerDay]);
 
   useEffect(() => {
     loadTips(); // Загружаем все записи при монтировании компонента
-  }, []);
+  }, [loadTips]);
 
   const addTip = async () => {
     if (!amount || !date) {
@@ -70,7 +70,7 @@ const App = () => {
       return;
     }
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('chaevie_data')
       .insert([
         { amount: parseFloat(amount), date: date },
